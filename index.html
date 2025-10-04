@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guwahati Floods - Interactive Story</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            background: #0a0a0a;
+            color: #ffffff;
+            scroll-behavior: smooth;
+        }
+
+        .slide {
+            min-height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Slide 1 - Title */
+        #slide1 {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            text-align: center;
+        }
+
+        .title {
+            font-size: 4rem;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #4da6ff; }
+            to { text-shadow: 0 0 20px #fff, 0 0 30px #4da6ff, 0 0 40px #4da6ff; }
+        }
+
+        .description {
+            font-size: 1.3rem;
+            max-width: 800px;
+            line-height: 1.8;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: bounce 2s infinite;
+            z-index: 999;
+            font-size: 1.2rem;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        /* Slide 2 - SAR Image Game */
+        #slide2 {
+            background: #1a1a2e;
+            min-height: 200vh;
+        }
+
+        .sticky-container {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .sar-container {
+            position: relative;
+            width: 900px;
+            height: 700px;
+            border: 3px solid #4da6ff;
+            border-radius: 15px;
+            overflow: hidden;
+            cursor: crosshair;
+            transition: all 0.5s ease;
+            transform-origin: 70% 40%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .sar-image {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transition: opacity 0.4s ease;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .sar-before {
+            background: linear-gradient(45deg, #2c3e50, #34495e, #3498db, #2980b9);
+            opacity: 0;
+        }
+
+        .sar-after {
+            background: linear-gradient(45deg, #2c3e50, #34495e, #000000, #2c3e50);
+            opacity: 1;
+        }
+
+        .sar-container:hover .sar-after {
+            opacity: 0;
+        }
+
+        .sar-container:hover .sar-before {
+            opacity: 1;
+        }
+
+        .flood-button {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: transparent;
+            border: 3px dashed rgba(255, 255, 255, 0);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .flood-button:hover {
+            background: rgba(255, 100, 100, 0.2);
+            border-color: #ff6464;
+            transform: scale(1.15);
+            box-shadow: 0 0 20px rgba(255, 100, 100, 0.5);
+        }
+
+        .flood-button.clicked {
+            background: rgba(100, 255, 100, 0.4);
+            border-color: #64ff64;
+            pointer-events: none;
+            transform: scale(1.1);
+            box-shadow: 0 0 25px rgba(100, 255, 100, 0.6);
+        }
+
+        .game-message {
+            margin-top: 2rem;
+            font-size: 1.4rem;
+            text-align: center;
+            min-height: 80px;
+            max-width: 900px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1.5rem;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Slide 3 - Soil Map */
+        #slide3 {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 200vh;
+        }
+
+        .soil-map {
+            width: 900px;
+            height: 700px;
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transform: scale(3);
+            transform-origin: center center;
+            transition: all 0.8s ease;
+        }
+
+        .soil-visual {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: linear-gradient(45deg, 
+                #2ecc40 0%, #2ecc40 30%, 
+                #0074d9 30%, #0074d9 60%, 
+                #ff4136 60%, #ff4136 100%);
+            background-size: 100% 100%;
+        }
+
+        .soil-info {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 2rem;
+            border-radius: 15px;
+            margin-top: 2rem;
+            max-width: 900px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+        }
+
+        .color-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Slide 4 - Flood Impacts */
+        #slide4 {
+            background: #16213e;
+        }
+
+        .map-container {
+            width: 1000px;
+            height: 700px;
+            position: relative;
+            background: linear-gradient(45deg, #2c3e50, #34495e, #3498db);
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        .location-button {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #ff0000;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            animation: blink 1.5s infinite;
+            transition: all 0.3s ease;
+        }
+
+        .location-button:hover {
+            transform: scale(1.3);
+            background: #ff4444;
+        }
+
+        @keyframes blink {
+            0%, 100% { 
+                opacity: 1; 
+                box-shadow: 0 0 15px #ff0000; 
+            }
+            50% { 
+                opacity: 0.6; 
+                box-shadow: 0 0 25px #ff0000; 
+            }
+        }
+
+        .info-bubble {
+            display: none;
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            color: #000;
+            padding: 20px;
+            border-radius: 15px;
+            width: 280px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-bubble.show {
+            display: block;
+            animation: popIn 0.4s ease;
+        }
+
+        @keyframes popIn {
+            from { 
+                transform: scale(0) rotate(-10deg); 
+                opacity: 0;
+            }
+            to { 
+                transform: scale(1) rotate(0deg); 
+                opacity: 1;
+            }
+        }
+
+        .info-bubble h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+
+        .info-bubble p {
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+
+        /* Slide 5 - Roadmap */
+        #slide5 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 400vh;
+        }
+
+        .roadmap-container {
+            position: relative;
+            width: 100%;
+            max-width: 1000px;
+            height: 100vh;
+            margin-top: 10vh;
+        }
+
+        .roadmap-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .zigzag-line {
+            stroke: #ffffff;
+            stroke-width: 4;
+            fill: none;
+            stroke-dasharray: 3000;
+            stroke-dashoffset: 3000;
+            transition: stroke-dashoffset 0.1s linear;
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+        }
+
+        .roadmap-pointer {
+            fill: #f093fb;
+            stroke: #fff;
+            stroke-width: 3;
+            filter: drop-shadow(0 0 15px rgba(240, 147, 251, 0.8));
+            transition: all 0.1s ease;
+        }
+
+        .strategy-point {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            padding: 25px;
+            border-radius: 15px;
+            width: 320px;
+            opacity: 0;
+            transform: scale(0.8) translateY(20px);
+            transition: all 0.6s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .strategy-point.show {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        .strategy-point h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+
+        .strategy-point p {
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+
+        /* Slide 6 - Thank You */
+        #slide6 {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            text-align: center;
+        }
+
+        .thank-you {
+            font-size: 4rem;
+            margin-bottom: 2rem;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        .subtitle {
+            font-size: 1.8rem;
+            margin-top: 1rem;
+            opacity: 0.9;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .title { font-size: 2.5rem; }
+            .sar-container, .soil-map, .map-container { 
+                width: 90vw; 
+                height: 60vh; 
+            }
+            .strategy-point { width: 280px; }
+            .legend { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Slide 1: Title Slide -->
+    <div class="slide active" id="slide1">
+        <h1 class="title">Guwahati Floods</h1>
+        <div class="description">
+            You are an environmental scientist working for the government of Assam. You are tasked with investigating the annual flood which devastated the region of Guwahati and neighbouring areas.
+        </div>
+        <div class="scroll-indicator">↓ Scroll to begin ↓</div>
+    </div>
+
+    <!-- Slide 2: SAR Image Game -->
+    <div class="slide" id="slide2">
+        <div class="sticky-container">
+            <h2 style="margin-bottom: 2rem; font-size: 2.5rem;">Identify the Flooded Regions</h2>
+            <div class="sar-container">
+                <div class="sar-image sar-before"></div>
+                <div class="sar-image sar-after"></div>
+                <!-- Correct flood buttons -->
+                <button class="flood-button correct" style="left: 15%; top: 25%;" data-correct="true"></button>
+                <button class="flood-button correct" style="left: 65%; top: 35%;" data-correct="true"></button>
+                <button class="flood-button correct" style="left: 30%; top: 60%;" data-correct="true"></button>
+                <button class="flood-button correct" style="left: 50%; top: 50%;" data-correct="true"></button>
+                <button class="flood-button correct" style="left: 75%; top: 45%;" data-correct="true"></button>
+                <!-- Incorrect buttons -->
+                <button class="flood-button" style="left: 85%; top: 15%;" data-correct="false"></button>
+                <button class="flood-button" style="left: 10%; top: 80%;" data-correct="false"></button>
+            </div>
+            <div class="game-message">Hover over the image to see the before/after comparison, then click on the flooded regions</div>
+        </div>
+    </div>
+
+    <!-- Slide 3: Soil Map -->
+    <div class="slide" id="slide3">
+        <div class="sticky-container">
+            <h2 style="margin-bottom: 2rem; font-size: 2.5rem;">Understanding the Landscape</h2>
+            <div class="soil-map">
+                <div class="soil-visual"></div>
+            </div>
+            <div class="soil-info">
+                <p style="font-size: 1.2rem; line-height: 1.8;">
+                    The flooded regions correspond to areas with clayey and tight soil (green), which are typically found in villages and agricultural fields. These are the danger zones during monsoon season in Assam. The blue regions represent alluvial soil, which are waterlogged and offer little resistance to flooding. The red areas are vegetation zones and are considered safe zones.
+                </p>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="color-box" style="background: #2ecc40;"></div>
+                        <span><strong>Clayey Soil (Danger Zone)</strong></span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-box" style="background: #0074d9;"></div>
+                        <span><strong>Alluvial Soil (Waterlogged)</strong></span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-box" style="background: #ff4136;"></div>
+                        <span><strong>Vegetation (Safe Zone)</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: Flood Impacts -->
+    <div class="slide" id="slide4">
+        <h2 style="margin-bottom: 2rem; font-size: 2.5rem;">Regional Flood Impact Assessment</h2>
+        <div class="map-container">
+            <button class="location-button" style="left: 15%; top: 25%;" data-location="Baghabari"></button>
+            <button class="location-button" style="left: 35%; top: 40%;" data-location="Morigaon"></button>
+            <button class="location-button" style="left: 55%; top: 20%;" data-location="Sonitpur"></button>
+            <button class="location-button" style="left: 45%; top: 55%;" data-location="Pan Bazaar"></button>
+            <button class="location-button" style="left: 50%; top: 45%;" data-location="Dispur"></button>
+            <button class="location-button" style="left: 30%; top: 65%;" data-location="Changsari"></button>
+            
+            <div class="info-bubble" id="info-bubble">
+                <h3 id="location-name"></h3>
+                <p><strong>Soil Level:</strong> <span id="soil-level"></span></p>
+                <p><strong>Humidity:</strong> <span id="humidity"></span></p>
+                <p><strong>Cloud Cover:</strong> <span id="cloud-cover"></span></p>
+                <p><strong>Impact:</strong> <span id="impact"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 5: Roadmap -->
+    <div class="slide" id="slide5">
+        <div class="sticky-container">
+            <h2 style="margin-bottom: 3rem; position: absolute; top: 5vh; font-size: 2.5rem;">Mitigation Strategies Roadmap</h2>
+            <div class="roadmap-container">
+                <svg class="roadmap-svg">
+                    <path id="roadmap-path" class="zigzag-line" 
+                          d="M 500 150 L 200 350 L 800 550 L 150 750 L 850 950" 
+                          stroke="#ffffff" stroke-width="4" fill="none" />
+                    <circle id="roadmap-pointer" class="roadmap-pointer" r="12" cx="500" cy="150"></circle>
+                </svg>
+                
+                <div class="strategy-point" id="point-0" style="left: 520px; top: 150px;">
+                    <h3>Effective Drainage Systems</h3>
+                    <p>Implement advanced drainage infrastructure to manage excess water during monsoon seasons, including storm drains and retention ponds.</p>
+                </div>
+                
+                <div class="strategy-point" id="point-1" style="left: 50px; top: 350px;">
+                    <h3>Smart Urban Planning</h3>
+                    <p>Redesign urban areas with flood-resistant infrastructure, elevated buildings, and strategic green spaces that can absorb excess water.</p>
+                </div>
+                
+                <div class="strategy-point" id="point-2" style="right: 50px; top: 550px;">
+                    <h3>River Bank Reinforcement</h3>
+                    <p>Strengthen river banks with reinforced concrete walls, gabion structures, and natural vegetation to prevent erosion and overflow.</p>
+                </div>
+                
+                <div class="strategy-point" id="point-3" style="left: 50px; top: 750px;">
+                    <h3>Danger Zone Identification</h3>
+                    <p>Map high-risk flood areas using satellite data and implement policies to minimize population density in flood-prone zones.</p>
+                </div>
+                
+                <div class="strategy-point" id="point-4" style="right: 50px; top: 950px;">
+                    <h3>Early Warning Systems</h3>
+                    <p>Deploy IoT sensors and weather monitoring systems to provide real-time flood alerts and evacuation guidance to residents.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 6: Thank You -->
+    <div class="slide" id="slide6">
+        <h1 class="thank-you">Thank You</h1>
+        <p class="subtitle">Together, we can build a more resilient Guwahati</p>
+        <p style="font-size: 1.2rem; margin-top: 2rem; opacity: 0.8;">
+            Your understanding of flood dynamics is crucial for creating sustainable solutions
+        </p>
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        let currentSlide = 0;
+        let isThrottled = false;
+
+        function activateSlide(index) {
+            if (currentSlide !== index) {
+                currentSlide = index;
+                slides.forEach((slide, i) => {
+                    if (i === index) slide.classList.add('active');
+                    else slide.classList.remove('active');
+                });
+            }
+        }
+
+        function handleScroll() {
+            if (isThrottled) return;
+            isThrottled = true;
+            setTimeout(() => { isThrottled = false; }, 16);
+
+            const scrollPos = window.scrollY;
+            const windowHeight = window.innerHeight;
+
+            // Activate current slide
+            let activeIndex = 0;
+            slides.forEach((slide, index) => {
+                if (scrollPos + windowHeight / 2 >= slide.offsetTop) {
+                    activeIndex = index;
+                }
+            });
+            activateSlide(activeIndex);
+
+            // Enhanced transition from Slide 2 to 3
+            const slide2 = document.getElementById('slide2');
+            const slide3 = document.getElementById('slide3');
+            const sarContainer = document.querySelector('.sar-container');
+            const soilMap = document.querySelector('.soil-map');
+
+            const transitionStart = slide2.offsetTop + slide2.offsetHeight * 0.3;
+            const transitionEnd = slide3.offsetTop + slide3.offsetHeight * 0.3;
+
+            if (scrollPos > transitionStart && scrollPos < transitionEnd) {
+                const progress = Math.min(1, (scrollPos - transitionStart) / (transitionEnd - transitionStart));
+                
+                // SAR Map zooms in and fades out
+                const sarScale = 1 + progress * 2.5;
+                sarContainer.style.transform = `scale(${sarScale})`;
+                sarContainer.style.opacity = 1 - progress * 0.8;
+
+                // Soil Map starts zoomed in (3x), fades in, and zooms out to normal
+                const soilScale = 3 - progress * 2;
+                soilMap.style.transform = `scale(${soilScale})`;
+                soilMap.style.opacity = progress;
+
+            } else if (scrollPos <= transitionStart) {
+                sarContainer.style.transform = 'scale(1)';
+                sarContainer.style.opacity = '1';
+                soilMap.style.transform = 'scale(3)';
+                soilMap.style.opacity = '0';
+            } else {
+                sarContainer.style.transform = 'scale(3.5)';
+                sarContainer.style.opacity = '0.2';
+                soilMap.style.transform = 'scale(1)';
+                soilMap.style.opacity = '1';
+            }
+
+            // Enhanced roadmap animation for Slide 5
+            if (activeIndex === 4) {
+                const slide5 = document.getElementById('slide5');
+                const roadmapPath = document.getElementById('roadmap-path');
+                const roadmapPointer = document.getElementById('roadmap-pointer');
+                const lineLength = roadmapPath.getTotalLength();
+                
+                const scrollStart = slide5.offsetTop;
+                const scrollEnd = slide5.offsetTop + slide5.offsetHeight - windowHeight;
+                const slideProgress = Math.max(0, Math.min(1, (scrollPos - scrollStart) / (scrollEnd - scrollStart)));
+
+                // Smooth line drawing animation
+                roadmapPath.style.strokeDashoffset = lineLength * (1 - slideProgress);
+
+                // Move pointer along path with smooth interpolation
+                const pointOnLine = roadmapPath.getPointAtLength(lineLength * slideProgress);
+                roadmapPointer.setAttribute('cx', pointOnLine.x);
+                roadmapPointer.setAttribute('cy', pointOnLine.y);
+                
+                // Show strategy points at specific thresholds with staggered animation
+                const thresholds = [0.15, 0.35, 0.55, 0.75, 0.9];
+                thresholds.forEach((threshold, i) => {
+                    const point = document.getElementById(`point-${i}`);
+                    if (point) {
+                        if (slideProgress >= threshold && slideProgress < threshold + 0.2) {
+                            point.classList.add('show');
+                        } else if (slideProgress < threshold) {
+                            point.classList.remove('show');
+                        }
+                    }
+                });
+            }
+        }
+        
+        window.addEventListener('scroll', handleScroll);
+
+        // Enhanced SAR Game Logic
+        const correctButtons = document.querySelectorAll('.flood-button[data-correct="true"]');
+        const allButtons = document.querySelectorAll('.flood-button');
+        let clickedCorrect = 0;
+        const gameMessage = document.querySelector('.game-message');
+
+        allButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                if (this.dataset.correct === 'true') {
+                    if (!this.classList.contains('clicked')) {
+                        this.classList.add('clicked');
+                        clickedCorrect++;
+                        
+                        // Add visual feedback
+                        this.style.animation = 'none';
+                        setTimeout(() => {
+                            this.style.animation = 'pulse 0.6s ease';
+                        }, 10);
+                    }
+                    
+                    if (clickedCorrect === correctButtons.length) {
+                        gameMessage.innerHTML = `
+                            <div style="color: #64ff64; font-weight: bold;">
+                                🎉 Excellent! You've identified all ${correctButtons.length} major flood zones!
+                            </div>
+                            <div style="margin-top: 10px;">
+                                Now scroll down to zoom in and understand the landscape that causes these floods.
+                            </div>
+                        `;
+                    } else {
+                        gameMessage.innerHTML = `
+                            <div style="color: #4da6ff;">
+                                ✅ Good! ${correctButtons.length - clickedCorrect} more flooded regions to find.
+                            </div>
+                        `;
+                    }
+                } else {
+                    gameMessage.innerHTML = `
+                        <div style="color: #ff6464;">
+                            ❌ That's not a flooded region. Look for darker areas!
+                        </div>
+                    `;
+                    setTimeout(() => { 
+                        gameMessage.innerHTML = "Hover over the image to see the before/after comparison, then click on the flooded regions";
+                    }, 2000);
+                }
+            });
+        });
+
+        // Enhanced Flood Impact Map
+        const locationData = {
+            'Baghabari': { 
+                soil: 'Clay - High water retention', 
+                humidity: '87%', 
+                cloud: 'Heavy (92%)', 
+                impact: 'Severe - 2,500+ people affected, complete village evacuation required' 
+            },
+            'Morigaon': { 
+                soil: 'Alluvial - Medium permeability', 
+                humidity: '84%', 
+                cloud: 'Moderate (78%)', 
+                impact: 'High - 1,800 people affected, significant agricultural damage' 
+            },
+            'Sonitpur': { 
+                soil: 'Sandy loam - Low retention', 
+                humidity: '79%', 
+                cloud: 'Heavy (88%)', 
+                impact: 'Moderate - 950 people affected, infrastructure damage' 
+            },
+            'Pan Bazaar': { 
+                soil: 'Urban clay - High retention', 
+                humidity: '89%', 
+                cloud: 'Heavy (95%)', 
+                impact: 'Severe - 3,200+ people affected, commercial area completely flooded' 
+            },
+            'Dispur': { 
+                soil: 'Mixed urban soil', 
+                humidity: '82%', 
+                cloud: 'Moderate (72%)', 
+                impact: 'High - Urban flooding, government buildings affected' 
+            },
+            'Changsari': { 
+                soil: 'Alluvial - Waterlogged', 
+                humidity: '85%', 
+                cloud: 'Heavy (90%)', 
+                impact: 'High - Agricultural loss, 1,200 people displaced' 
+            }
+        };
+
+        document.querySelectorAll('.location-button').forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const location = this.dataset.location;
+                const data = locationData[location];
+                const bubble = document.getElementById('info-bubble');
+                
+                document.getElementById('location-name').textContent = location;
+                document.getElementById('soil-level').textContent = data.soil;
+                document.getElementById('humidity').textContent = data.humidity;
+                document.getElementById('cloud-cover').textContent = data.cloud;
+                document.getElementById('impact').textContent = data.impact;
+                
+                // Position bubble relative to button
+                const rect = this.getBoundingClientRect();
+                const containerRect = this.parentElement.getBoundingClientRect();
+                
+                bubble.style.left = (rect.left - containerRect.left + 30) + 'px';
+                bubble.style.top = (rect.top - containerRect.top - 20) + 'px';
+                bubble.classList.add('show');
+            });
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.classList.contains('location-button')) {
+                document.getElementById('info-bubble').classList.remove('show');
+            }
+        });
+
+        // Add CSS animation for clicked buttons
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.2); }
+                100% { transform: scale(1.1); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize
+        window.scrollTo(0, 0);
+        activateSlide(0);
+        handleScroll();
+    </script>
+</body>
+</html>
